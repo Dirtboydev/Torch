@@ -135,10 +135,7 @@ function fit(text, width, size, weight = 600) {
   while (g.measureText(text).width > width && text.length > 4) text = text.slice(0, -2) + '…';
   return text;
 }
-function flame(x, y, s, color) {
-  g.save(); g.translate(x, y); g.scale(s / 32, s / 32); g.fillStyle = color;
-  g.fill(new Path2D('M17 1c1 6-8 9-8 18a8 8 0 0 0 15 3c2-5-1-8-2-12-1 2-2 3-3 3 1-5 1-9-2-12ZM12 28h9l-2 4h-5Z')); g.restore();
-}
+const logo = new Image(); logo.src = 'logo.png';
 function draw(d) {
   const W = 1200, H = 675; g.clearRect(0, 0, W, H);
   g.fillStyle = '#181311'; g.fillRect(0, 0, W, H);
@@ -152,8 +149,8 @@ function draw(d) {
   }
   shape(0); g.fillStyle = '#e9e2da'; g.fill();
   const L = 78, ink = '#1d1613', soft = '#6b5d54', room = edge - L - 60, small = (t, x, y, c = soft, s = 21) => { g.fillStyle = c; g.font = `500 ${s}px "Schibsted Grotesk",system-ui,sans-serif`; g.fillText(t, x, y); };
-  g.textBaseline = 'alphabetic'; flame(L - 6, 62, 40, '#c93a08');
-  g.fillStyle = ink; g.font = '700 30px "Schibsted Grotesk",system-ui,sans-serif'; g.fillText('Torch', L + 40, 93); small('Burn receipt', L + 134, 92);
+  g.textBaseline = 'alphabetic'; if (logo.complete && logo.naturalWidth) g.drawImage(logo, L - 10, 52, 58, 58);
+  g.fillStyle = ink; g.font = '700 30px "Schibsted Grotesk",system-ui,sans-serif'; g.fillText('Torch', L + 56, 93); small('Burn receipt', L + 150, 92);
   g.fillStyle = ink; g.fillText(fit(d.label, room * .5, 38, 700), L, 168);
   if (d.mint) small(room > 700 ? d.mint : T.short(d.mint), L, 200, soft, 19);
   g.fillStyle = ink; g.fillText(fit(d.title, room, 76, 700), L, 288);
