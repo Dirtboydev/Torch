@@ -27,7 +27,7 @@ export function sparks(canvas, stage, still) {
     const sp = .16 + p.b * .2, u = (p.a + t * sp) % 1, h = box.h * (.6 + .4 * p.c) * (.75 + .25 * opt.heat), wide = Math.min(box.w * .27, box.h * .34);
     const body = Math.pow(Math.sin(Math.PI * Math.pow(u, .52)), .9) * (1 - u * .3), side = (p.b - .5) * 2;
     const sway = Math.sin(t * 2.1 + u * 5) * u * wide * .32 + Math.sin(t * 3.7 + p.i) * 3;
-    return { x: box.x + box.w / 2 + Math.sign(side) * Math.pow(Math.abs(side), .75) * wide * body + sway, y: box.y + box.h * .97 - u * h - side * side * wide * .55 * (1 - u), u, core: 1 - Math.abs(side) };
+    return { x: box.x + box.w / 2 + Math.sign(side) * Math.pow(Math.abs(side), .75) * wide * body + sway, y: box.y + box.h * .97 - u * h - side * side * wide * .24 * (1 - u), u, core: 1 - Math.abs(side) };
   }
   function cellAt(p) {
     const moved = opt.moved || 0, gap = moved ? 3 : 0, cell = Math.min(box.w / (COLS + gap), box.h / ROWS), col = p.i % COLS, row = Math.floor(p.i / COLS);
@@ -64,7 +64,7 @@ export function sparks(canvas, stage, still) {
         put(deep, x, y, c.cell * .9, .16 + .12 * Math.sin(t * 3 + p.i));
       } else {
         const heat = p.push, wait = still || age > 1.3 + p.a * .6;
-        g.globalAlpha = dead && wait ? .75 : .82 + .18 * Math.sin(t * 1.5 + p.a * 40);
+        g.globalAlpha = dead && wait ? .75 : .93 + .07 * Math.sin(t * 1.5 + p.a * 40);
         if (dead && wait) { g.strokeStyle = '#8b98a5'; g.lineWidth = Math.max(1, dot * .4); g.beginPath(); g.arc(x, y, dot * .75, 0, 7); g.stroke(); }
         else { g.fillStyle = moves && age > 1.3 ? '#ffb35c' : '#efe7de'; g.beginPath(); g.arc(x, y, dot * (1 + heat * .5), 0, 7); g.fill(); }
         if (heat > .05) { g.globalCompositeOperation = 'lighter'; put(hot, x, y, c.cell * 1.3, heat * .8); }

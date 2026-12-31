@@ -1,6 +1,6 @@
 import * as T from './lib.js';
 import { HELIUS_KEY } from './config.js';
-import { sparks, glow } from './fire.js?v=3';
+import { sparks, glow } from './fire.js?v=4';
 
 // Tried in order. The key in config.js goes first: it handles more visitors and finds old burns.
 // The free public servers are the backup, and they often can't find a transaction.
