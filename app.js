@@ -53,7 +53,7 @@ async function check(coinText, txText) {
   let tx = null;
   if (sig) {
     const raw = await rpc('getTransaction', [sig, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0, commitment: 'finalized' }], true);
-    if (!raw) throw new Problem('No finalized transaction found with that signature. If it was just sent, wait a minute and try again.');
+    if (!raw) throw new Problem('Couldn’t find that transaction, so there’s no verdict on it. If it’s brand new, wait a minute. If it’s months old, the free servers may have dropped it, so check it on Solscan or run the coin address by itself.');
     const t = T.readTransaction(raw);
     tx = { sig, time: t.time, ...T.judgeTransaction(t, mint) };
     mint ||= tx.mint;

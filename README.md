@@ -22,6 +22,7 @@ A burn only counts when tokens are destroyed. Tokens sent to the dead wallet are
 - Coins launched outside pump.fun don't record a starting supply the same way, so Torch asks for the burn transaction.
 - pump.fun Mayhem Mode coins mint and burn supply on their own, so Torch doesn't give them a burn percentage.
 - Torch uses free public Solana servers. When none of them answer, it says so and gives no result.
+- Free servers drop old history, so a transaction from months ago may not be found. The coin check still works.
 - A receipt image can be edited. The receipt link runs the check again.
 
 ## Run it
