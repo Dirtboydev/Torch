@@ -3,6 +3,7 @@
 export const TOKEN = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
 export const TOKEN_2022 = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
 export const PUMP = '6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P';
+export const LAUNCHLAB = 'LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj';
 export const METADATA = 'metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s';
 export const ATA_PROGRAM = 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL';
 export const INCINERATOR = '1nc1nerator11111111111111111111111111111111';
@@ -65,6 +66,9 @@ export async function derive(seeds, program) {
   throw new Error('no address found');
 }
 export const curveAddress = (mint) => derive(['bonding-curve', decode58(mint)], PUMP);
+// Raydium LaunchLab pools are filed under the coin and what it was sold for: SOL or USD1.
+export const LAUNCHLAB_QUOTES = ['So11111111111111111111111111111111111111112', 'USD1ttGY1N17NEEHLmELoaybftRBUSErhqYiQzvEkuB'];
+export const launchLabAddress = (mint, quote) => derive(['pool', decode58(mint), decode58(quote)], LAUNCHLAB);
 export const metadataAddress = (mint) => derive(['metadata', decode58(METADATA), decode58(mint)], METADATA);
 
 // The dead wallet's standard account for one coin.
@@ -97,6 +101,13 @@ export function readCurve(account) {
   if (b.length < 49) return null;
   const v = new DataView(b.buffer);
   return { start: v.getBigUint64(40, true), complete: b[48] === 1, mayhem: b.length > 81 && b[81] === 1 };
+}
+// Raydium LaunchLab writes it into the launch pool. The pool must name this coin, or it is ignored.
+export function readLaunchLab(account, mint) {
+  if (!account || account.owner !== LAUNCHLAB) return null;
+  const b = bytesOf(account);
+  if (b.length < 237 || encode58(b.subarray(205, 237)) !== mint) return null;
+  return { start: new DataView(b.buffer).getBigUint64(21, true), raydium: true, mayhem: false };
 }
 export function readMetadata(account) {
   if (!account || account.owner !== METADATA) return null;

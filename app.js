@@ -1,4 +1,4 @@
-import * as T from './lib.js';
+import * as T from './lib.js?v=2';
 import { HELIUS_KEY } from './config.js';
 import { sparks, glow } from './fire.js?v=4';
 
@@ -72,11 +72,14 @@ async function check(coinText, txText) {
   const info = T.readMint(await account(mint, 'jsonParsed', true));
   if (!info) throw new Problem('That address isn’t a Solana coin. It might be a wallet or a trading pair, so look for the contract address.');
   const [curveAt, metaAt] = await Promise.all([T.curveAddress(mint), T.metadataAddress(mint)]);
-  const [curve, meta, dead] = await Promise.all([
+  const [pump, meta, dead] = await Promise.all([
     account(curveAt, 'base64').then(T.readCurve),
     account(metaAt, 'base64').then(T.readMetadata).catch(() => null),
     T.deadAccount(mint, info.program).then((a) => account(a, 'jsonParsed')).then(T.readBalance).catch(() => null),
   ]);
+  // Not a pump.fun coin: look for a Raydium LaunchLab pool instead.
+  const curve = pump || (await Promise.all(T.LAUNCHLAB_QUOTES.map(async (q) =>
+    T.readLaunchLab(await account(await T.launchLabAddress(mint, q), 'base64'), mint)))).find(Boolean) || null;
   return { mint, info, curve, tx, verdict: T.judgeCoin(info, curve, dead), symbol: (info.symbol || meta?.symbol || '').slice(0, 16), name: (info.name || meta?.name || '').slice(0, 40) };
 }
 
@@ -91,7 +94,7 @@ function describe(r) {
     if (v.known) {
       share = v.share;
       title = v.grew ? 'Supply went up, not down' : v.burned ? T.shareText(v.share, v.burned) + ' of supply burned' : 'Nothing burned';
-      note = v.grew ? 'There are more tokens now than pump.fun recorded at the start.'
+      note = v.grew ? 'There are more tokens now than the launchpad recorded at the start.'
         : v.burned ? 'These tokens are destroyed. This counts burns by anyone, not only the dev.' : 'The full starting supply still exists.';
       add('Started with', T.amountText(v.start, d));
       if (v.burned) add('Burned', T.amountText(v.burned, d), 'hot');
@@ -100,7 +103,7 @@ function describe(r) {
       note = 'pump.fun mints and burns extra supply on these by itself, so the total can’t prove a dev burn.' + (CAN_READ_TX ? ' Check the burn transaction.' : '');
     } else {
       title = 'Starting supply unknown';
-      note = 'This coin has no pump.fun launch record, so the total alone can’t prove a burn.' + (CAN_READ_TX ? ' Check the burn transaction.' : '');
+      note = 'Torch can’t find a pump.fun or Raydium LaunchLab record for this coin, so the total alone can’t prove a burn.' + (CAN_READ_TX ? ' Check the burn transaction.' : '');
     }
     add('Exists now', T.amountText(r.info.supply, d));
     if (v.dead) add('Sitting in the dead wallet', T.amountText(v.dead, d));

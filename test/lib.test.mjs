@@ -29,6 +29,14 @@ test('nearly everything burned is not rounded to 100%', () => { const v = T.judg
 test('supply that grew is flagged', () => assert.equal(T.judgeCoin(mint(START + 1n), curve(START)).grew, true));
 test('no percentage without a trusted start', () => { assert.equal(T.judgeCoin(mint(5), null).share, null); assert.equal(T.judgeCoin(mint(5), curve(START, 1)).share, null); });
 test('a fake curve account is ignored', () => assert.equal(T.readCurve({ owner: DEV, data: [Buffer.alloc(82).toString('base64')] }), null));
+test('Raydium LaunchLab pool gives the start, only for its own coin', () => {
+  const b = Buffer.alloc(429); b.writeBigUInt64LE(START, 21); Buffer.from(T.decode58(COIN)).copy(b, 205);
+  const acc = (owner) => ({ owner, data: [b.toString('base64'), 'base64'] });
+  assert.equal(T.judgeCoin(mint(9n * 10n ** 14n), T.readLaunchLab(acc(T.LAUNCHLAB), COIN)).share, 10);
+  assert.equal(T.readLaunchLab(acc(T.LAUNCHLAB), OTHER), null);
+  assert.equal(T.readLaunchLab(acc(DEV), COIN), null);
+  assert.equal(T.readLaunchLab(null, COIN), null);
+});
 test('a wallet is not a coin', () => assert.equal(T.readMint({ owner: '11111111111111111111111111111111', data: ['', 'base64'] }), null));
 
 test('real burn', () => { const v = T.judgeTransaction(tx([burn(5e12)]), COIN); assert.equal(v.kind, 'burned'); assert.equal(v.by, DEV); assert.equal(T.amountText(v.amount, v.decimals), '5,000,000'); });
