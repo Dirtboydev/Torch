@@ -2,7 +2,7 @@
 
 They said they burned it. Torch checks.
 
-Paste a Solana coin, a burn transaction, or both. Torch reads the blockchain and gives you a receipt you can share. It never connects to a wallet and never asks you to sign anything.
+Paste a Solana coin. Torch reads the blockchain and gives you a receipt you can share. It never connects to a wallet and never asks you to sign anything.
 
 ## What it checks
 
@@ -12,17 +12,17 @@ Paste a Solana coin, a burn transaction, or both. Torch reads the blockchain and
 | Whether more can be minted | The coin's mint authority |
 | Whether holders can be frozen | The coin's freeze authority |
 | Whether someone can take holders' tokens | The permanent delegate setting on Token-2022 coins |
-| What a transaction really did | Its `burn` and `transfer` instructions, including inner ones |
+| What a transaction really did (needs a Helius key) | Its `burn` and `transfer` instructions, including inner ones |
 
 A burn only counts when tokens are destroyed. Tokens sent to the dead wallet are shown separately, and tokens moved to any other account are reported as not a burn.
 
 ## Limits
 
 - Total burned counts burns by anyone, not only the dev.
-- Coins launched outside pump.fun don't record a starting supply the same way, so Torch asks for the burn transaction.
+- Coins launched outside pump.fun don't record a starting supply the same way, so Torch doesn't give them a percentage.
 - pump.fun Mayhem Mode coins mint and burn supply on their own, so Torch doesn't give them a burn percentage.
 - Torch uses free public Solana servers. When none of them answer, it says so and gives no result.
-- The free servers often can't find a transaction, even a recent one. A free Helius key in `config.js` fixes that. Lock the key to your site first.
+- Checking a single burn transaction is off by default, because the free servers miss too many. A free Helius key in `config.js` turns it on. Lock the key to your site first.
 - A receipt image can be edited. The receipt link runs the check again.
 
 ## Run it

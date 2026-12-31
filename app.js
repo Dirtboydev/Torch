@@ -10,6 +10,9 @@ const SERVERS = [
   'https://api.mainnet-beta.solana.com',
 ];
 
+// Burn transactions need the key: the public servers miss too many of them.
+const CAN_READ_TX = !!HELIUS_KEY;
+
 const $ = (id) => document.getElementById(id);
 const cv = $('receipt'), g = cv.getContext('2d');
 let current = null, run = 0;
@@ -50,7 +53,9 @@ async function check(coinText, txText) {
   let mint = T.findAddress(coinText), sig = T.findSignature(txText) || T.findSignature(coinText);
   if (coinText.trim() && !mint && !T.findSignature(coinText)) throw new Problem('That coin address doesn’t look right. Copy the full contract address and paste it again.');
   if (txText.trim() && !sig) throw new Problem('That doesn’t look like a transaction. Paste the full signature, or a Solscan link to it.');
-  if (!mint && !sig) throw new Problem('Paste a coin address or a burn transaction first.');
+  if (!mint && !sig) throw new Problem(CAN_READ_TX ? 'Paste a coin address or a burn transaction first.' : 'Paste a coin address first.');
+
+  if (sig && !CAN_READ_TX) throw new Problem('That’s a transaction. Paste the coin’s contract address instead.');
 
   let tx = null;
   if (sig) {
@@ -89,10 +94,10 @@ function describe(r) {
       if (v.burned) add('Burned', T.amountText(v.burned, d), 'hot');
     } else if (r.curve?.mayhem) {
       title = 'Mayhem Mode coin';
-      note = 'pump.fun mints and burns extra supply on these by itself, so the total can’t prove a dev burn. Check the burn transaction.';
+      note = 'pump.fun mints and burns extra supply on these by itself, so the total can’t prove a dev burn.' + (CAN_READ_TX ? ' Check the burn transaction.' : '');
     } else {
       title = 'Starting supply unknown';
-      note = 'This coin has no pump.fun launch record, so the total alone can’t prove a burn. Check the burn transaction.';
+      note = 'This coin has no pump.fun launch record, so the total alone can’t prove a burn.' + (CAN_READ_TX ? ' Check the burn transaction.' : '');
     }
     add('Exists now', T.amountText(r.info.supply, d));
     if (v.dead) add('Sitting in the dead wallet', T.amountText(v.dead, d));
@@ -160,7 +165,7 @@ function draw(d, example) {
   cv.setAttribute('aria-label', `${d.label}: ${d.title}. ${d.note} ` + d.rows.map((r) => r.label + ' ' + r.value).join('. '));
 }
 const EXAMPLE = { label: '$EXAMPLE', mint: '', title: '42% of supply burned', note: 'These tokens are destroyed. This counts burns by anyone, not only the dev.', share: 42, at: new Date(),
-  rows: [['Started with', '1,000,000,000'], ['Burned', '420,000,000', 'hot'], ['Exists now', '580,000,000'], ['Can more be minted?', 'No'], ['This transaction', 'Real burn', 'hot'], ['Burned in it', '420,000,000', 'hot']].map(([label, value, tone]) => ({ label, value, tone })) };
+  rows: [['Started with', '1,000,000,000'], ['Burned', '420,000,000', 'hot'], ['Exists now', '580,000,000'], ['Can more be minted?', 'No'], ['This transaction', 'Real burn', 'hot'], ['Burned in it', '420,000,000', 'hot']].slice(0, CAN_READ_TX ? 6 : 4).map(([label, value, tone]) => ({ label, value, tone })) };
 
 /* ---------- page ---------- */
 const status = (t, bad) => { $('status').textContent = t; $('status').className = bad ? 'bad' : ''; };
@@ -187,6 +192,7 @@ async function go() {
 $('form').addEventListener('submit', (e) => { e.preventDefault(); go(); });
 $('save').onclick = () => cv.toBlob((blob) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'torch-receipt.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); });
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText(link()); $('copy').textContent = 'Link copied'; } catch { $('copy').textContent = 'Copy it from the address bar'; } setTimeout(() => { $('copy').textContent = 'Copy link'; }, 2500); };
-const q = new URLSearchParams(location.search); $('coin').value = q.get('coin') || ''; $('tx').value = q.get('tx') || '';
+$('txbox').hidden = !CAN_READ_TX;
+const q = new URLSearchParams(location.search); $('coin').value = q.get('coin') || ''; $('tx').value = CAN_READ_TX ? q.get('tx') || '' : '';
 draw(EXAMPLE, true); document.fonts?.ready.then(() => { if (!current) draw(EXAMPLE, true); });
-if (q.get('coin') || q.get('tx')) go();
+if ($('coin').value || $('tx').value) go();

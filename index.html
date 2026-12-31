@@ -4,7 +4,11 @@
 <meta charset="utf-8">
 <title>Torch: check a Solana burn</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Paste a Solana coin or a burn transaction and see what was really burned. No wallet connection.">
+<meta name="description" content="Paste a Solana coin and see how much was really burned. No wallet connection.">
+<meta property="og:title" content="They said they burned it. Torch checks.">
+<meta property="og:description" content="Paste a Solana coin and see how much was really burned. No wallet connection.">
+<meta property="og:image" content="https://dirtboydev.github.io/torch/card.png">
+<meta name="twitter:card" content="summary_large_image">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;img-src 'self' blob: data:;connect-src https://mainnet.helius-rpc.com https://solana-rpc.publicnode.com https://rpc.nodeflare.app https://api.mainnet-beta.solana.com;base-uri 'none';form-action 'none'">
 <meta name="theme-color" content="#181311">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
@@ -20,8 +24,8 @@
     <form id="form">
       <label for="coin">Coin address</label>
       <input id="coin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Contract address or link">
-      <label for="tx">Burn transaction <small>(optional)</small></label>
-      <input id="tx" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Signature or Solscan link">
+      <div id="txbox" hidden><label for="tx">Burn transaction <small>(optional)</small></label>
+      <input id="tx" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Signature or Solscan link"></div>
       <button id="go">Check the burn</button>
     </form>
     <p id="status" role="status"></p>
@@ -35,12 +39,12 @@
 <section class="ways" id="ways"><div class="wrap"><h2>Three things people call a burn</h2><div class="three">
   <div><div class="bar" aria-hidden="true"><i class="left"></i></div><h3>Destroyed</h3><p>The tokens stop existing and the supply drops. This is the only one Torch calls a real burn.</p></div>
   <div><div class="bar" aria-hidden="true"><i class="left"></i><i class="dead"></i></div><h3>Sent to the dead wallet</h3><p>Nobody can spend them, but they still count in the supply. Torch shows them separately.</p></div>
-  <div><div class="bar" aria-hidden="true"><i class="left"></i><b class="moved"></b></div><h3>Moved somewhere else</h3><p>The tokens went to another account and can still be sold. Torch says it’s not a burn.</p></div>
+  <div><div class="bar" aria-hidden="true"><i class="left"></i><b class="moved"></b></div><h3>Moved somewhere else</h3><p>The tokens went to another account and can still be sold. The supply doesn’t change, so Torch won’t count it.</p></div>
 </div></div></section>
 <section class="limits wrap"><h2>What Torch can’t tell you</h2><ul>
   <li><strong>Whether a coin is safe</strong>A real burn doesn’t mean the dev or other wallets hold less than you think.</li>
   <li><strong>Who owns a wallet</strong>It shows the address that burned. You decide if that’s the dev.</li>
-  <li><strong>Starting supply off pump.fun</strong>Other launches don’t record it the same way, so paste the burn transaction.</li>
+  <li><strong>Starting supply off pump.fun</strong>Other launches don’t record it the same way, so Torch won’t guess a percentage.</li>
   <li><strong>If an image is genuine</strong>Pictures can be edited. Open the receipt’s link and Torch checks it again.</li>
 </ul></section>
 <footer class="wrap">Torch reads public Solana data. It isn’t financial advice.</footer>
