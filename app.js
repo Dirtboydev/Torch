@@ -65,8 +65,7 @@ async function check(coinText, txText) {
   const [curve, meta, dead] = await Promise.all([
     account(curveAt, 'base64').then(T.readCurve),
     account(metaAt, 'base64').then(T.readMetadata).catch(() => null),
-    rpc('getTokenAccountsByOwner', [T.INCINERATOR, { mint }, { encoding: 'jsonParsed', commitment: 'finalized' }])
-      .then((r) => r.value.reduce((n, a) => n + BigInt(a.account.data.parsed.info.tokenAmount.amount), 0n)).catch(() => null),
+    T.deadAccount(mint, info.program).then((a) => account(a, 'jsonParsed')).then(T.readBalance).catch(() => null),
   ]);
   return { mint, info, curve, tx, verdict: T.judgeCoin(info, curve, dead), symbol: (info.symbol || meta?.symbol || '').slice(0, 16), name: (info.name || meta?.name || '').slice(0, 40) };
 }
@@ -134,7 +133,7 @@ function draw(d, example) {
   const W = 1200, H = 675; g.clearRect(0, 0, W, H);
   g.fillStyle = '#181311'; g.fillRect(0, 0, W, H);
   // paper, with its right edge burned back further the more supply is gone
-  const eat = d.share ? 40 + Math.min(1, d.share / 100) * 250 : 0, edge = W - 36 - eat, pts = [];
+  const eat = d.share >= 0.01 ? 40 + Math.min(1, d.share / 100) * 250 : 0, edge = W - 36 - eat, pts = [];
   for (let i = 0; i <= 90; i++) pts.push([edge + (eat ? Math.sin(i * .31) * 13 + Math.sin(i * .11 + 1) * 20 + (rnd(i) - .5) * 13 : 0), 36 + i * (H - 72) / 90]);
   const shape = (o) => { g.beginPath(); g.moveTo(36, 36); pts.forEach(([x, y]) => g.lineTo(x + o, y)); g.lineTo(36, H - 36); g.closePath(); };
   if (eat) {

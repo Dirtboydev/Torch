@@ -24,7 +24,7 @@ test('base58 round trip and reading pasted links', () => {
 });
 test('coin with 42% burned', () => { const v = T.judgeCoin(mint(58n * 10n ** 13n), curve(START)); assert.equal(v.share, 42); assert.equal(T.amountText(v.burned, 6), '420,000,000'); });
 test('nothing burned', () => assert.equal(T.judgeCoin(mint(START), curve(START)).burned, 0n));
-test('tiny burns are not rounded to zero', () => { const v = T.judgeCoin(mint(START - 5n), curve(START)); assert.equal(T.shareText(v.share, v.burned), 'under 0.01%'); });
+test('tiny burns are not rounded to zero', () => { const v = T.judgeCoin(mint(START - 5n), curve(START)); assert.equal(T.shareText(v.share, v.burned), 'Under 0.01%'); });
 test('nearly everything burned is not rounded to 100%', () => { const v = T.judgeCoin(mint(1000n), curve(START)); assert.equal(T.shareText(v.share, v.burned), '99.99%'); });
 test('supply that grew is flagged', () => assert.equal(T.judgeCoin(mint(START + 1n), curve(START)).grew, true));
 test('no percentage without a trusted start', () => { assert.equal(T.judgeCoin(mint(5), null).share, null); assert.equal(T.judgeCoin(mint(5), curve(START, 1)).share, null); });
@@ -38,3 +38,8 @@ test('burn of a different coin', () => assert.equal(T.judgeTransaction(tx([burn(
 test('a transfer is not a burn', () => { const v = T.judgeTransaction(tx([ix('transfer', { source: SRC, destination: DST, authority: DEV, amount: '9' })]), COIN); assert.equal(v.kind, 'moved'); assert.equal(v.to, FRIEND); });
 test('dead wallet is its own answer', () => assert.equal(T.judgeTransaction(tx([ix('transferChecked', { source: SRC, destination: DST, authority: DEV, mint: COIN, tokenAmount: { amount: '9', decimals: 6 } })], { to: T.INCINERATOR }), COIN).kind, 'dead-wallet'));
 test('burn text from an unknown program is ignored', () => assert.equal(T.judgeTransaction(tx([ix('burn', { account: SRC, mint: COIN, amount: '5' }, DEV)]), COIN).kind, 'none'));
+test('dead wallet balance', () => {
+  assert.equal(T.readBalance(null), 0n);
+  assert.equal(T.readBalance({ owner: T.TOKEN, data: { parsed: { info: { tokenAmount: { amount: '42' } } } } }), 42n);
+  assert.throws(() => T.readBalance({ owner: DEV, data: ['', 'base64'] }));
+});

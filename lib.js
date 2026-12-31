@@ -4,6 +4,7 @@ export const TOKEN = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
 export const TOKEN_2022 = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
 export const PUMP = '6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P';
 export const METADATA = 'metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s';
+export const ATA_PROGRAM = 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL';
 export const INCINERATOR = '1nc1nerator11111111111111111111111111111111';
 
 /* ---------- base58 ---------- */
@@ -66,6 +67,15 @@ export async function derive(seeds, program) {
 export const curveAddress = (mint) => derive(['bonding-curve', decode58(mint)], PUMP);
 export const metadataAddress = (mint) => derive(['metadata', decode58(METADATA), decode58(mint)], METADATA);
 
+// The dead wallet's standard account for one coin.
+export const deadAccount = (mint, program) => derive([decode58(INCINERATOR), decode58(program), decode58(mint)], ATA_PROGRAM);
+export function readBalance(account) {
+  if (!account) return 0n;
+  const i = account.data?.parsed?.info;
+  if (![TOKEN, TOKEN_2022].includes(account.owner) || !i?.tokenAmount) throw new Error('not a token account');
+  return BigInt(i.tokenAmount.amount);
+}
+
 /* ---------- account readers ---------- */
 const bytesOf = (account) => Uint8Array.from(atob(account.data[0]), (c) => c.charCodeAt(0));
 
@@ -74,7 +84,7 @@ export function readMint(account) {
   if (!parsed || parsed.type !== 'mint' || ![TOKEN, TOKEN_2022].includes(account.owner)) return null;
   const i = parsed.info, ext = Object.fromEntries((i.extensions || []).map((e) => [e.extension, e.state || {}]));
   return {
-    supply: BigInt(i.supply), decimals: i.decimals,
+    program: account.owner, supply: BigInt(i.supply), decimals: i.decimals,
     mintAuthority: i.mintAuthority || null, freezeAuthority: i.freezeAuthority || null,
     delegate: ext.permanentDelegate?.delegate || null,
     name: ext.tokenMetadata?.name || '', symbol: ext.tokenMetadata?.symbol || '',
@@ -166,7 +176,7 @@ export function amountText(raw, decimals) {
 }
 export function shareText(share, burned) {
   if (!burned) return '0%';
-  if (share < 0.01) return 'under 0.01%';
+  if (share < 0.01) return 'Under 0.01%';
   return (share >= 99.995 && share < 100 ? 99.99 : +share.toFixed(2)) + '%';
 }
 export const short = (a) => a.slice(0, 4) + '…' + a.slice(-4);
