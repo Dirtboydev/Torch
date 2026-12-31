@@ -22,7 +22,7 @@ A burn only counts when tokens are destroyed. Tokens sent to the dead wallet are
 - Coins launched outside pump.fun don't record a starting supply the same way, so Torch asks for the burn transaction.
 - pump.fun Mayhem Mode coins mint and burn supply on their own, so Torch doesn't give them a burn percentage.
 - Torch uses free public Solana servers. When none of them answer, it says so and gives no result.
-- Free servers drop old history, so a transaction from months ago may not be found. The coin check still works.
+- The free servers often can't find a transaction, even a recent one. A free Helius key in `config.js` fixes that. Lock the key to your site first.
 - A receipt image can be edited. The receipt link runs the check again.
 
 ## Run it
@@ -38,6 +38,7 @@ Open http://localhost:8000. Run the tests with `npm test`.
 ## Files
 
 - `lib.js` reads accounts and transactions and decides the result
+- `config.js` holds the optional Helius key
 - `app.js` talks to Solana and draws the receipt
 - `index.html` and `style.css` are the page
 - `test/` holds the tests

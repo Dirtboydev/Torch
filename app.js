@@ -1,8 +1,10 @@
 import * as T from './lib.js';
+import { HELIUS_KEY } from './config.js';
 
-// Public Solana servers, tried in order. For steady traffic, put your own first
-// (and add its address to connect-src in index.html). Never commit a private key here.
+// Tried in order. The key in config.js goes first: it handles more visitors and finds old burns.
+// The free public servers are the backup, and they often can't find a transaction.
 const SERVERS = [
+  ...(HELIUS_KEY ? ['https://mainnet.helius-rpc.com/?api-key=' + encodeURIComponent(HELIUS_KEY.trim())] : []),
   'https://solana-rpc.publicnode.com',
   'https://rpc.nodeflare.app/solana/public',
   'https://api.mainnet-beta.solana.com',
@@ -53,7 +55,7 @@ async function check(coinText, txText) {
   let tx = null;
   if (sig) {
     const raw = await rpc('getTransaction', [sig, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0, commitment: 'finalized' }], true);
-    if (!raw) throw new Problem('Couldn’t find that transaction, so there’s no verdict on it. If it’s brand new, wait a minute. If it’s months old, the free servers may have dropped it, so check it on Solscan or run the coin address by itself.');
+    if (!raw) throw new Problem('Couldn’t find that transaction, so there’s no verdict on it. If it’s brand new, wait a minute and try again. Otherwise look it up on Solscan, or check the coin address by itself.');
     const t = T.readTransaction(raw);
     tx = { sig, time: t.time, ...T.judgeTransaction(t, mint) };
     mint ||= tx.mint;
