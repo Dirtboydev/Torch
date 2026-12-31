@@ -32,15 +32,17 @@ async function ask(server, method, params) {
 }
 // needAnswer: an empty result from one server is checked with the others before it is believed.
 async function rpc(method, params, needAnswer = false) {
-  let empty = false, last;
+  let empty = false, last, main;
   for (const s of SERVERS) {
     try {
       const r = await ask(s, method, params), blank = r === null || r?.value === null;
       if (!blank || !needAnswer) return r;
       empty = true;
-    } catch (e) { last = e; }
+    } catch (e) { last = e; if (s === SERVERS[0]) main = e; }
   }
-  if (empty) return null;
+  // If the main server failed, a blank from a weaker one doesn't mean it isn't there.
+  if (empty && !(main && HELIUS_KEY)) return null;
+  if (main) last = main;
   throw new Error('offline', { cause: last });
 }
 const account = async (address, encoding, need) =>
@@ -59,7 +61,7 @@ async function check(coinText, txText) {
 
   let tx = null;
   if (sig) {
-    const raw = await rpc('getTransaction', [sig, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0, commitment: 'finalized' }], true);
+    const raw = await rpc('getTransaction', [sig, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 1, commitment: 'finalized' }], true);
     if (!raw) throw new Problem('Couldn’t find that transaction, so there’s no verdict on it. If it’s brand new, wait a minute and try again. Otherwise look it up on Solscan, or check the coin address by itself.');
     const t = T.readTransaction(raw);
     tx = { sig, time: t.time, ...T.judgeTransaction(t, mint) };
@@ -185,7 +187,7 @@ async function go() {
   } catch (e) {
     if (id !== run) return;
     current = null; $('done').hidden = true; $('factbox').hidden = true; draw(EXAMPLE, true);
-    status(e instanceof Problem ? e.message : 'Couldn’t reach Solana right now, so there’s no result. Try again in a moment.', true);
+    status(e instanceof Problem ? e.message : 'Couldn’t get an answer from Solana, so there’s no result. Try again in a moment.' + (e.cause ? ' (' + String(e.cause.message).slice(0, 90) + ')' : ''), true);
     if (!(e instanceof Problem)) console.error(e);
   } finally { if (id === run) b.disabled = false; }
 }
