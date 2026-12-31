@@ -10,44 +10,46 @@
 <meta property="og:image" content="https://dirtboydev.github.io/Torch/card.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;img-src 'self' blob: data:;connect-src https://mainnet.helius-rpc.com https://solana-rpc.publicnode.com https://rpc.nodeflare.app https://api.mainnet-beta.solana.com;base-uri 'none';form-action 'none'">
-<meta name="theme-color" content="#181311">
+<meta name="theme-color" content="#0e0a09">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@125,700;125,800&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
-<header class="wrap"><img src="logo.svg" width="30" height="30" alt="">Torch<a href="#ways">What counts as a burn</a></header>
-<main class="wrap">
-  <div>
-    <h1>They said they burned it.</h1>
-    <p>Paste the coin and see how much is really gone. Torch only reads the blockchain, so there’s no wallet to connect.</p>
-    <form id="form">
-      <label for="coin">Coin address</label>
-      <input id="coin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Contract address or link">
-      <div id="txbox" hidden><label for="tx">Burn transaction <small>(optional)</small></label>
-      <input id="tx" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Signature or Solscan link"></div>
-      <button id="go">Check the burn</button>
-    </form>
-    <p id="status" role="status"></p>
-  </div>
-  <div>
-    <canvas id="receipt" width="1200" height="675" role="img"></canvas>
-    <div class="acts" id="done" hidden><button id="save">Save image</button><button id="copy">Copy link</button><a class="btn" id="scan" target="_blank" rel="noopener">See it on Solscan</a></div>
-    <details id="factbox" hidden><summary>Read the full result</summary><dl id="facts"></dl></details>
-  </div>
-</main>
-<section class="ways" id="ways"><div class="wrap"><h2>Three things people call a burn</h2><div class="three">
-  <div><div class="bar" aria-hidden="true"><i class="left"></i></div><h3>Destroyed</h3><p>The tokens stop existing and the supply drops. This is the only one Torch calls a real burn.</p></div>
-  <div><div class="bar" aria-hidden="true"><i class="left"></i><i class="dead"></i></div><h3>Sent to the dead wallet</h3><p>Nobody can spend them, but they still count in the supply. Torch shows them separately.</p></div>
-  <div><div class="bar" aria-hidden="true"><i class="left"></i><b class="moved"></b></div><h3>Moved somewhere else</h3><p>The tokens went to another account and can still be sold. The supply doesn’t change, so Torch won’t count it.</p></div>
-</div></div></section>
-<section class="limits wrap"><h2>What Torch can’t tell you</h2><ul>
-  <li><strong>Whether a coin is safe</strong>A real burn doesn’t mean the dev or other wallets hold less than you think.</li>
-  <li><strong>Who owns a wallet</strong>It shows the address that burned. You decide if that’s the dev.</li>
-  <li><strong>Starting supply off pump.fun</strong>Other launches don’t record it the same way, so Torch won’t guess a percentage.</li>
-  <li><strong>If an image is genuine</strong>Pictures can be edited. Open the receipt’s link and Torch checks it again.</li>
-</ul></section>
-<footer class="wrap">Torch reads public Solana data. It isn’t financial advice.</footer>
-<script type="module" src="app.js?v=2"></script>
+<section id="hero">
+  <canvas id="fire" aria-hidden="true"></canvas><canvas id="sparks" aria-hidden="true"></canvas>
+  <header class="wrap"><img src="logo.svg" width="30" height="30" alt=""><b>Torch</b><a href="https://github.com/Dirtboydev/Torch">Code</a></header>
+  <main class="wrap">
+    <div class="ask">
+      <h1>They said they burned&nbsp;it.</h1>
+      <p>Paste the coin and watch what’s really gone. No wallet to connect.</p>
+      <form id="form">
+        <label for="coin">Coin address</label>
+        <div class="bar"><input id="coin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Contract address or link"><button id="go">Check it</button></div>
+        <details id="txbox" hidden><summary>Check one burn transaction</summary><label for="tx" class="hide">Burn transaction</label><input id="tx" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Signature or Solscan link"></details>
+      </form>
+      <p id="status" role="status"></p>
+      <div class="try"><span>Try one</span><button data-coin="9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump">Fartcoin</button><button data-coin="Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump">CATE</button></div>
+    </div>
+    <div class="view">
+      <div id="stage"></div>
+      <div id="read"><strong id="big"></strong><span id="text"></span><span id="note"></span><small id="scale" hidden>1 spark is 0.1% of the supply</small></div>
+      <div id="demos" role="group" aria-label="Show what each kind of burn looks like"><button data-demo="destroyed" aria-pressed="false">Real burn</button><button data-demo="dead" aria-pressed="false">Dead wallet</button><button data-demo="moved" aria-pressed="false">Just moved</button></div>
+    </div>
+  </main>
+</section>
+<section id="result" class="wrap" hidden>
+  <p id="said" role="status" class="hide"></p>
+  <dl id="facts"></dl>
+  <div class="card"><canvas id="receipt" width="1200" height="675" role="img"></canvas>
+    <div class="acts"><button id="save">Save receipt</button><button id="copy">Copy link</button><a class="btn" id="scan" target="_blank" rel="noopener">See it on Solscan</a></div></div>
+</section>
+<footer class="wrap"><details><summary>What Torch can’t tell you</summary><ul>
+  <li>Whether a coin is safe. A real burn doesn’t mean the dev or other wallets hold less than you think.</li>
+  <li>Who owns a wallet. It shows the address that burned, and you decide if that’s the dev.</li>
+  <li>A percentage for coins launched off pump.fun, because the starting supply isn’t recorded the same way.</li>
+  <li>If a receipt image was edited. Open its link and Torch checks it again.</li></ul></details>
+  <p>Torch reads public Solana data. It isn’t financial advice.</p></footer>
+<script type="module" src="app.js?v=3"></script>
 </body>
 </html>

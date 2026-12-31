@@ -39,6 +39,7 @@ Open http://localhost:8000. Run the tests with `npm test`.
 
 - `lib.js` reads accounts and transactions and decides the result
 - `config.js` holds the optional Helius key
+- `fire.js` draws the flame and the supply map (1,000 sparks, 0.1% each)
 - `app.js` talks to Solana and draws the receipt
 - `index.html` and `style.css` are the page
 - `test/` holds the tests

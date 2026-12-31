@@ -1,5 +1,6 @@
 import * as T from './lib.js';
 import { HELIUS_KEY } from './config.js';
+import { sparks, glow } from './fire.js?v=3';
 
 // Tried in order. The key in config.js goes first: it handles more visitors and finds old burns.
 // The free public servers are the backup, and they often can't find a transaction.
@@ -138,7 +139,7 @@ function flame(x, y, s, color) {
   g.save(); g.translate(x, y); g.scale(s / 32, s / 32); g.fillStyle = color;
   g.fill(new Path2D('M17 1c1 6-8 9-8 18a8 8 0 0 0 15 3c2-5-1-8-2-12-1 2-2 3-3 3 1-5 1-9-2-12ZM12 28h9l-2 4h-5Z')); g.restore();
 }
-function draw(d, example) {
+function draw(d) {
   const W = 1200, H = 675; g.clearRect(0, 0, W, H);
   g.fillStyle = '#181311'; g.fillRect(0, 0, W, H);
   // paper, with its right edge burned back further the more supply is gone
@@ -152,7 +153,7 @@ function draw(d, example) {
   shape(0); g.fillStyle = '#e9e2da'; g.fill();
   const L = 78, ink = '#1d1613', soft = '#6b5d54', room = edge - L - 60, small = (t, x, y, c = soft, s = 21) => { g.fillStyle = c; g.font = `500 ${s}px "Schibsted Grotesk",system-ui,sans-serif`; g.fillText(t, x, y); };
   g.textBaseline = 'alphabetic'; flame(L - 6, 62, 40, '#c93a08');
-  g.fillStyle = ink; g.font = '700 30px "Schibsted Grotesk",system-ui,sans-serif'; g.fillText('Torch', L + 40, 93); small(example ? 'Example receipt' : 'Burn receipt', L + 134, 92);
+  g.fillStyle = ink; g.font = '700 30px "Schibsted Grotesk",system-ui,sans-serif'; g.fillText('Torch', L + 40, 93); small('Burn receipt', L + 134, 92);
   g.fillStyle = ink; g.fillText(fit(d.label, room * .5, 38, 700), L, 168);
   if (d.mint) small(room > 700 ? d.mint : T.short(d.mint), L, 200, soft, 19);
   g.fillStyle = ink; g.fillText(fit(d.title, room, 76, 700), L, 288);
@@ -163,38 +164,76 @@ function draw(d, example) {
   const cols = 2, cw = room / cols, per = Math.ceil(rows.length / cols), rh = Math.min(66, 250 / per);
   rows.forEach((r, i) => { const x = L + Math.floor(i / per) * cw, y = 378 + (i % per) * rh;
     small(r.label, x, y, soft, 18); g.fillStyle = r.tone === 'hot' ? '#c93a08' : r.tone === 'bad' ? '#a3210f' : ink; g.fillText(fit(r.value, cw - 24, 25, 700), x, y + 27); });
-  small(example ? 'Made-up numbers' : 'Checked ' + d.at.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC. ' + location.host, L, H - 54, soft, 18);
+  small('Checked ' + d.at.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC. ' + location.host, L, H - 54, soft, 18);
   cv.setAttribute('aria-label', `${d.label}: ${d.title}. ${d.note} ` + d.rows.map((r) => r.label + ' ' + r.value).join('. '));
 }
-const EXAMPLE = { label: '$EXAMPLE', mint: '', title: '42% of supply burned', note: 'These tokens are destroyed. This counts burns by anyone, not only the dev.', share: 42, at: new Date(),
-  rows: [['Started with', '1,000,000,000'], ['Burned', '420,000,000', 'hot'], ['Exists now', '580,000,000'], ['Can more be minted?', 'No'], ['This transaction', 'Real burn', 'hot'], ['Burned in it', '420,000,000', 'hot']].slice(0, CAN_READ_TX ? 6 : 4).map(([label, value, tone]) => ({ label, value, tone })) };
 
 /* ---------- page ---------- */
+const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const show = sparks($('sparks'), $('stage'), still), fire = glow($('fire'));
 const status = (t, bad) => { $('status').textContent = t; $('status').className = bad ? 'bad' : ''; };
+let counting = 0;
+function headline(big, text, note, number) {
+  cancelAnimationFrame(counting); $('big').className = number == null ? 'words' : ''; $('text').textContent = text; $('note').textContent = note;
+  if (number == null || still) { $('big').textContent = big; return; }
+  const from = performance.now() + 1100;
+  const tick = (t) => { const k = Math.min(1, Math.max(0, (t - from) / 1500)), e = 1 - Math.pow(1 - k, 3);
+    $('big').textContent = k >= 1 ? big : (number * e).toFixed(number < 10 ? 2 : 1) + '%'; if (k < 1) counting = requestAnimationFrame(tick); };
+  $('big').textContent = '0%'; counting = requestAnimationFrame(tick);
+}
+const DEMO = {
+  destroyed: ['Destroyed', 'The tokens stop existing and the supply drops. This is a real burn.', { burned: 420 }, 1],
+  dead: ['Sent to the dead wallet', 'Nobody can spend them, but they still count in the supply.', { dead: 420 }, .35],
+  moved: ['Moved to another wallet', 'They can still be sold. This is not a burn.', { moved: 425 }, .2],
+};
+function demo(k) {
+  const [big, note, dots, heat] = DEMO[k]; current = null; $('result').hidden = true; status('');
+  document.querySelectorAll('#demos button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.demo === k));
+  show.supply(dots); if (fire) fire.heat = heat; headline(big, 'Example, not a real coin', note); $('scale').hidden = false;
+}
+document.querySelectorAll('#demos button').forEach((b) => { b.onclick = () => demo(b.dataset.demo); });
+
+function reveal(r, d) {
+  document.querySelectorAll('#demos button').forEach((b) => b.setAttribute('aria-pressed', false));
+  const bad = r.tx && r.tx.kind !== 'burned', v = r.verdict;
+  if (!bad && v?.known && !v.grew) {
+    const per = v.start / 1000n, burned = Math.round(Number(v.burned) / Number(per)), dead = v.dead ? Math.round(Number(v.dead) / Number(per)) : 0;
+    show.supply({ burned, dead }); $('scale').hidden = false; if (fire) fire.heat = v.burned ? .6 + Math.min(.4, d.share / 60) : .12;
+    headline(T.shareText(v.share, v.burned), `of ${d.label} supply burned`, v.burned && !burned ? 'Too small to light up a single spark.' : d.note, v.burned && d.share >= .01 ? d.share : null);
+    if (d.share < .01) $('big').className = '';
+  } else { show.flame(bad || v?.grew || !r.tx ? 0 : 1); $('scale').hidden = true; if (fire) fire.heat = bad || !r.tx ? .05 : 1; headline(d.title, d.label, d.note); }
+}
 function facts(d) {
-  $('facts').replaceChildren(...d.rows.flatMap((r) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = r.label; b.textContent = r.value; if (r.tone) b.className = r.tone; return [a, b]; }));
+  $('facts').replaceChildren(...d.rows.map((r) => { const x = document.createElement('div'), a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = r.label; b.textContent = r.value; if (r.tone) b.className = r.tone; x.append(a, b); return x; }));
 }
 const link = () => { const u = new URL(location.href.split(/[?#]/)[0]); if (current?.mint) u.searchParams.set('coin', current.mint); if (current?.tx) u.searchParams.set('tx', current.tx.sig); return u.href; };
 async function go() {
-  const id = ++run, b = $('go'); b.disabled = true; status('Reading the blockchain…');
+  const id = ++run, b = $('go'); b.disabled = true; b.textContent = 'Checking'; status('Reading the blockchain…'); if (fire) fire.heat = 1;
   try {
     const r = await check($('coin').value, $('tx').value); if (id !== run) return;
-    current = r; const d = describe(r); if (r.mint && !$('coin').value.trim()) $('coin').value = r.mint;
-    draw(d); facts(d); $('done').hidden = false; $('factbox').hidden = false;
+    current = r; const d = describe(r); if (r.mint && !T.findAddress($('coin').value)) { $('coin').value = r.mint; }
+    if (r.tx && !$('tx').value.trim()) $('tx').value = r.tx.sig;
+    reveal(r, d); draw(d); facts(d); $('result').hidden = false;
     $('scan').href = 'https://solscan.io/' + (r.tx ? 'tx/' + r.tx.sig : 'token/' + r.mint);
-    status(d.title + '. ' + d.note); try { history.replaceState(null, '', link()); } catch {}
-    if (innerWidth < 900) cv.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+    status(''); $('said').textContent = d.title + '. ' + d.note; try { history.replaceState(null, '', link()); } catch {}
+    if (innerWidth < 900) $('stage').scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
   } catch (e) {
     if (id !== run) return;
-    current = null; $('done').hidden = true; $('factbox').hidden = true; draw(EXAMPLE, true);
+    current = null; $('result').hidden = true; $('scale').hidden = true; show.flame(1); if (fire) fire.heat = .55; headline('', '', '');
     status(e instanceof Problem ? e.message : 'Couldn’t get an answer from Solana, so there’s no result. Try again in a moment.' + (e.cause ? ' (' + String(e.cause.message).slice(0, 90) + ')' : ''), true);
-    if (!(e instanceof Problem)) console.error(e);
-  } finally { if (id === run) b.disabled = false; }
+  } finally { if (id === run) { b.disabled = false; b.textContent = 'Check it'; } }
 }
-$('form').addEventListener('submit', (e) => { e.preventDefault(); go(); });
+$('form').addEventListener('submit', (e) => { e.preventDefault(); document.activeElement?.blur?.(); go(); });
+document.querySelectorAll('[data-coin]').forEach((b) => { b.onclick = () => { $('coin').value = b.dataset.coin; $('tx').value = ''; go(); }; });
 $('save').onclick = () => cv.toBlob((blob) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'torch-receipt.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); });
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText(link()); $('copy').textContent = 'Link copied'; } catch { $('copy').textContent = 'Copy it from the address bar'; } setTimeout(() => { $('copy').textContent = 'Copy link'; }, 2500); };
+
+/* ---------- one loop for everything that moves ---------- */
+const layout = () => { show.size(); fire?.size(); if (still) { fire?.frame(3); show.frame(3); } };
+new ResizeObserver(layout).observe($('hero')); layout();
+let seen = true; new IntersectionObserver((e) => { seen = e[0].isIntersecting; }).observe($('hero'));
+if (!still) { let k = 0; const loop = (t) => { requestAnimationFrame(loop); if (!seen || document.hidden) return; show.frame(t / 1000); if (k++ % 2 === 0) fire?.frame(t / 1000); }; requestAnimationFrame(loop); }
+
 $('txbox').hidden = !CAN_READ_TX;
-const q = new URLSearchParams(location.search); $('coin').value = q.get('coin') || ''; $('tx').value = CAN_READ_TX ? q.get('tx') || '' : '';
-draw(EXAMPLE, true); document.fonts?.ready.then(() => { if (!current) draw(EXAMPLE, true); });
+const q = new URLSearchParams(location.search); $('coin').value = q.get('coin') || ''; $('tx').value = CAN_READ_TX ? q.get('tx') || '' : ''; if ($('tx').value) $('txbox').open = true;
 if ($('coin').value || $('tx').value) go();
